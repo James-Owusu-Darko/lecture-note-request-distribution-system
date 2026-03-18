@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Portal | AAMUSTED Notes</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <style>
+        :root {
+            --surface: #020617;
+            --surface-2: #0f172a;
+            --accent: #38bdf8;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border: rgba(148, 163, 184, .25);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', 'Segoe UI', sans-serif; }
+        body { display: flex; min-height: 100vh; background: radial-gradient(circle at top right, #0f172a 0%, #020617 58%, #020617 100%); color: var(--text-main); }
+
+        .sidebar { width: min(280px, 25%); background: linear-gradient(180deg, #0f172a, #020617); box-shadow: 0 15px 30px rgba(0,0,0,.4); padding: 24px; border-top-right-radius: 18px; border-bottom-right-radius: 18px; display: flex; flex-direction: column; gap: 12px; }
+        .sidebar h2 { color: #38bdf8; text-align: center; margin-bottom: 20px; font-size: 1.1rem; }
+        .nav-item { padding: 14px; border-radius: 10px; cursor: pointer; color: #cbd5e1; transition: background .2s, transform .2s; }
+        .nav-item:hover { background: rgba(56, 189, 248, .15); transform: translateX(2px); }
+        .nav-active { background: rgba(56, 189, 248, .3); color: white; }
+
+        .main-content { flex: 1; padding: 26px; overflow-y: auto; }
+        .section { display: none; opacity: 0; transform: translateY(10px); transition: opacity .3s ease, transform .3s ease; }
+        .section-active { display: block; opacity: 1; transform: translateY(0); }
+
+        .announcement-card { background: linear-gradient(145deg, rgba(59, 130, 246, .12), rgba(56, 189, 248, .09)); border-left: 5px solid #38bdf8; color: #cbd5e1; border-radius: 10px; box-shadow: 0 5px 18px rgba(0,0,0,.23); padding: 14px; margin-bottom: 13px; transition: transform .2s; }
+        .announcement-card:hover { transform: translateY(-1px); }
+
+        .dashboard-card { background: rgba(15, 23, 42, .8); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 26px rgba(0,0,0,.3); padding: 18px; margin-bottom: 18px; }
+        .book-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+        .book-card { background: rgba(15, 23, 42, .85); border: 1px solid var(--border); border-radius: 12px; padding: 15px; display: flex; flex-direction: column; justify-content: space-between; transition: transform .2s; }
+        .book-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.3); }
+
+        table { width: 100%; border-collapse: collapse; border-radius: 12px; overflow: hidden; margin-top: 12px; box-shadow: 0 10px 20px rgba(0,0,0,.2); }
+        th, td { padding: 12px 14px; border-bottom: 1px solid rgba(148, 163, 184, .25); text-align: left; font-size: .9rem; }
+        th { background: rgba(15, 23, 42, .6); color: #94a3b8; text-transform: uppercase; font-size: .75rem; letter-spacing: .05em; }
+        tr:hover { background: rgba(56, 189, 248, .1); }
+
+        .btn { border: none; border-radius: 8px; padding: 10px 14px; font-weight: 700; color: #e2e8f0; background: linear-gradient(110deg, #38bdf8, #0ea5e9); cursor: pointer; transition: transform .2s, opacity .2s; }
+        .btn:hover { opacity: .95; transform: translateY(-1px); }
+
+        .status-pill { padding: 5px 10px; border-radius: 999px; font-size: .73rem; font-weight: 700; text-transform: uppercase; }
+        .pending { background: rgba(245, 158, 11, .15); color: #f59e0b; }
+        .delivered { background: rgba(34, 197, 94, .15); color: #16a34a; }
+
+        @media (max-width: 1100px) { body { flex-direction: column; } .sidebar { width: 100%; border-radius: 0 0 0 0; } .main-content { padding: 18px; } }
+        @media (max-width: 700px) { .sidebar { padding: 18px; } .nav-item { padding: 12px; } }
+    </style>
+</head>
+<body>
+
+<div id="status-toast" style="display:none; position:fixed; bottom:25px; right:25px; background:white; color:var(--dark); padding:20px; border-radius:12px; box-shadow:0 15px 30px rgba(0,0,0,0.15); z-index:9999; border-left:8px solid var(--success);">
+    <div style="display:flex; align-items:center; gap:15px;">
+        <div style="font-size:28px;">📦</div>
+        <div style="flex:1;">
+            <strong style="display:block; color:var(--success);">Note Ready!</strong>
+            <span id="toast-msg" style="font-size: 0.9em; color: #555;"></span>
+        </div>
+        <button onclick="clearNotification()" style="background:#eee; border:none; border-radius:50%; width:25px; height:25px; cursor:pointer;">&times;</button>
+    </div>
+</div>
+
+<div class="sidebar">
+    <h2 id="welcome-user">Student Portal</h2>
+    <div class="nav-item nav-active" id="nav-dashboard" onclick="showSection('dashboard')">🏠 Dashboard</div>
+    <div class="nav-item" id="nav-my-requests" onclick="showSection('my-requests')">📜 My Requests</div>
+    <div class="nav-item" id="nav-support-center" onclick="showSection('support-center')">💬 Support</div>
+    <div class="nav-item" onclick="logout()" style="margin-top: auto; color: #ff7675; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px;">🚪 Logout</div>
+</div>
+
+<div class="main-content">
+
+    <div id="dashboard" class="section section-active">
+        <div id="announcement-board" class="dashboard-card" style="border-top: 4px solid var(--warning);">
+            <h3 style="margin-bottom: 15px;">📢 Campus Announcements</h3>
+            <div id="announcement-list">
+                <p style="color: #888; font-style: italic;">Fetching updates...</p>
+            </div>
+        </div>
+
+        <div class="dashboard-card">
+            <h3>📚 Available Lecture Notes</h3>
+            <table>
+                <thead>
+                    <tr><th>Note Title</th><th>Course Code</th><th>Price (GHS)</th><th>Action</th></tr>
+                </thead>
+                <tbody id="notes-list"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="my-requests" class="section">
+        <div class="dashboard-card">
+            <h3>📋 My Request History</h3>
+            <table>
+                <thead>
+                    <tr><th>Book Title</th><th>Date Requested</th><th>Current Status</th></tr>
+                </thead>
+                <tbody id="request-history"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="support-center" class="section">
+        <div class="dashboard-card">
+            <h3>📩 Support Ticket</h3>
+            <p style="color: #666; font-size: 0.9em;">Missing a note? Payment error? Send a message to the Course Rep.</p>
+            <div style="max-width: 500px; margin-top: 20px;">
+                <input type="text" id="support-subject" placeholder="Subject (e.g. Note access issue)">
+                <textarea id="support-msg" placeholder="Tell us more about the issue..." style="height: 120px;"></textarea>
+                <button class="btn" onclick="sendSupportTicket()">Submit Message</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const user = JSON.parse(localStorage.getItem('user'));
+    let activeNotificationId = null;
+
+    if (!user) {
+        window.location.href = 'auth.html';
+    } else {
+        document.getElementById('welcome-user').innerText = `👋 ${user.name.split(' ')[0]}`;
+    }
+
+    function showSection(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('section-active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('nav-active'));
+        
+        document.getElementById(id).classList.add('section-active');
+        document.getElementById(`nav-${id}`).classList.add('nav-active');
+        
+        if(id === 'dashboard') { loadAnnouncements(); loadAvailableNotes(); }
+        if(id === 'my-requests') loadMyRequests();
+    }
+
+    // --- ANNOUNCEMENTS ---
+    async function loadAnnouncements() {
+        try {
+            const res = await fetch('/api/announcements/all');
+            const data = await res.json();
+            const container = document.getElementById('announcement-list');
+            if (data.length > 0) {
+                container.innerHTML = data.map(a => `
+                    <div class="announcement-card">
+                        <h4>${a.title}</h4>
+                        <p style="font-size: 0.9em;">${a.message}</p>
+                        <small>Posted on ${new Date(a.created_at).toLocaleDateString()}</small>
+                    </div>
+                `).join('');
+            } else {
+                container.innerHTML = `<p style="color:#999">No announcements for today.</p>`;
+            }
+        } catch (err) { console.error("Announcement fail", err); }
+    }
+
+    // --- NOTIFICATIONS ---
+    async function checkNotifications() {
+        try {
+            const res = await fetch(`/api/requests/notifications/${user.id}`);
+            const data = await res.json();
+            if (data.length > 0) {
+                const latest = data[0];
+                activeNotificationId = latest.id;
+                document.getElementById('toast-msg').innerText = `Your copy of "${latest.title}" is ready.`;
+                const toast = document.getElementById('status-toast');
+                toast.style.display = 'block';
+                gsap.from(toast, { y: 100, opacity: 0, duration: 0.5 });
+            }
+        } catch (err) { console.error(err); }
+    }
+
+    async function clearNotification() {
+        if (!activeNotificationId) return;
+        await fetch(`/api/requests/notifications/read/${activeNotificationId}`, { method: 'PUT' });
+        gsap.to("#status-toast", { opacity: 0, y: 50, onComplete: () => {
+            document.getElementById('status-toast').style.display = 'none';
+        }});
+    }
+
+    // --- CORE LOGIC ---
+    async function loadAvailableNotes() {
+        try {
+            const res = await fetch('/api/books/all');
+            const books = await res.json();
+            document.getElementById('notes-list').innerHTML = books.map(b => `
+                <tr>
+                    <td><strong>${b.title}</strong></td>
+                    <td>${b.course}</td>
+                    <td>GHS ${parseFloat(b.price).toFixed(2)}</td>
+                    <td><button class="btn" onclick="requestBook(${b.id}, '${b.title.replace(/'/g, "\\'")}')">Request</button></td>
+                </tr>
+            `).join('');
+        } catch (err) { console.error(err); }
+    }
+
+    async function requestBook(bookId, title) {
+        const res = await fetch('/api/requests/add', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ user_id: user.id, book_id: bookId })
+        });
+        if(res.ok) alert(`Success! Request for ${title} submitted.`);
+    }
+
+    async function loadMyRequests() {
+        try {
+            const res = await fetch(`/api/requests/user/${user.id}`);
+            const data = await res.json();
+            document.getElementById('request-history').innerHTML = data.map(r => `
+                <tr>
+                    <td><strong>${r.title}</strong></td>
+                    <td>${new Date(r.request_date).toLocaleDateString()}</td>
+                    <td><span class="status-pill ${r.status.toLowerCase()}">${r.status.toUpperCase()}</span></td>
+                </tr>
+            `).join('');
+        } catch (err) { console.error(err); }
+    }
+
+    async function sendSupportTicket() {
+        const subject = document.getElementById('support-subject').value.trim();
+        const message = document.getElementById('support-msg').value.trim();
+        if(!subject || !message) return alert("Fields cannot be empty");
+
+        const res = await fetch('/api/support/send', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ user_id: user.id, subject, message })
+        });
+        if(res.ok) {
+            alert("Ticket sent to the admin team.");
+            document.getElementById('support-subject').value = '';
+            document.getElementById('support-msg').value = '';
+        }
+    }
+
+   function logout() {
+    localStorage.clear(); // Clears user session
+    window.location.href = 'welcome.html'; // Redirects back to the start
+}
+    window.onload = () => {
+        loadAnnouncements();
+        loadAvailableNotes();
+        checkNotifications();
+        setInterval(checkNotifications, 40000); // Check every 40 seconds
+    };
+</script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome | AAMUSTED Lecture Note System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --accent: #38bdf8;
+            --accent-light: #60a5fa;
+            --text-1: #f8fafc;
+            --text-2: #cbd5e1;
+            --card: rgba(15, 23, 42, 0.8);
+            --soft: rgba(56, 189, 248, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at top left, #334155 0%, #0f172a 45%, #020617 100%);
+            color: var(--text-1);
+            overflow-x: hidden;
+        }
+
+        .hero {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        .blob {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            border-radius: 55% 45% 48% 52% / 40% 45% 55% 60%;
+            background: radial-gradient(circle at 20% 25%, rgba(56, 189, 248, 0.55), transparent 60%);
+            filter: blur(40px);
+            animation: float 8s ease-in-out infinite;
+            z-index: 1;
+        }
+
+        .blob:nth-child(1) { left: -80px; top: -50px; }
+        .blob:nth-child(2) { right: -100px; top: 30px; animation-delay: 2s; }
+        .blob:nth-child(3) { right: 20%; bottom: -80px; width: 360px; height: 360px; animation-delay: 4s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-25px) scale(1.04); }
+        }
+
+        .card {
+            z-index: 2;
+            max-width: 900px;
+            width: 100%;
+            border-radius: 20px;
+            padding: 2.2rem;
+            background: linear-gradient(145deg, var(--card), rgba(15, 23, 42, 0.92));
+            box-shadow: 0 40px 80px rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(99, 102, 241, 0.22);
+            text-align: center;
+            transform: translateY(20px);
+            animation: pop-in 0.8s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes pop-in {
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .logo-area {
+            margin-bottom: 1rem;
+            display: inline-block;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(96, 165, 250, 0.25));
+            color: var(--text-1);
+            font-weight: 700;
+            letter-spacing: 2px;
+            border-radius: 999px;
+            border: 1px solid rgba(96, 165, 250, 0.45);
+            padding: 6px 18px;
+            text-transform: uppercase;
+            font-size: 0.79rem;
+            backdrop-filter: blur(4px);
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            margin-bottom: 0.8rem;
+            font-weight: 700;
+            line-height: 1.15;
+            color: #f8fafc;
+        }
+
+        p {
+            color: var(--text-2);
+            font-size: clamp(1rem, 1.2vw, 1.2rem);
+            max-width: 720px;
+            margin: 0 auto 1.8rem;
+            line-height: 1.6;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.8rem;
+        }
+
+        .btn {
+            border-radius: 999px;
+            cursor: pointer;
+            padding: 0.85rem 1.75rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+            transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+            text-decoration: none;
+            font-size: 0.96rem;
+            min-width: 170px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            color: white;
+            box-shadow: 0 8px 20px rgba(30, 64, 175, 0.35);
+        }
+
+        .btn-outline {
+            background: rgba(148, 163, 184, 0.18);
+            color: white;
+            border-color: rgba(148, 163, 184, 0.35);
+            backdrop-filter: blur(4px);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 26px rgba(30, 64, 175, 0.3);
+        }
+
+        .secondary-text {
+            margin-top: 1.2rem;
+            font-size: 0.95rem;
+            color: var(--text-2);
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 0 12px; }
+            .card { padding: 1.5rem; }
+            .hero { min-height: auto; padding: 1rem; }
+            .btn { width: 100%; max-width: 280px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="hero">
+    <div class="blob"></div>
+    <div class="blob"></div>
+    <div class="blob"></div>
+
+    <div class="card">
+        <div class="logo-area" id="logo">AAMUSTED</div>
+        
+        <h1 id="title">Lecture Note <br> Distribution System</h1>
+        <p id="sub">The official digital gateway for Information Technology students to access academic materials, track requests, and stay updated with campus announcements.</p>
+        
+        <div class="btn-group" id="btns">
+            <a href="auth.html" class="btn btn-primary" onclick="goToAuth('student')">Get Started</a>
+            <a href="auth.html" class="btn btn-outline" onclick="goToAuth('admin')">Admin Access</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    function goToAuth(role){
+        localStorage.setItem('role_hint', role);
+        window.location.href = 'auth.html';
+    }
+
+    function init() {
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (user) {
+            window.location.href = user.role === 'admin' ? 'admin.html' : 'dashboard.html';
+            return;
+        }
+
+        gsap.from(".blob", { duration: 2.5, scale: 0.8, opacity: 0, stagger: 0.3, ease: "elastic.out(1, 0.5)" });
+        gsap.from(".card", { duration: 0.9, y: 30, opacity: 0, ease: "power4.out" });
+        gsap.from(".btn", { duration: 0.9, y: 12, opacity: 0, stagger: 0.12, delay: 0.2 });
+    }
+
+    window.onload = init;
+</script>
+
+</body>
+</html>

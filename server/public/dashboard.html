@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Portal | Lecture Note System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <style>
+        :root {
+            --surface: #0f172a;
+            --surface-alt: #111827;
+            --accent: #22d3ee;
+            --accent-dark: #06b6d4;
+            --bright: #f8fafc;
+            --muted: #94a3b8;
+            --shadow: 0 15px 30px rgba(15, 23, 42, 0.35);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', 'Segoe UI', sans-serif; }
+        body { display: flex; min-height: 100vh; background: linear-gradient(135deg, #0f172a, #020617); color: var(--bright); }
+
+        .sidebar { width: min(320px, 25%); max-width: 280px; background: linear-gradient(180deg, #111827, #0b1120); box-shadow: var(--shadow); border-radius: 0 30px 30px 0; padding: 28px 20px; display: flex; flex-direction: column; gap: 12px; }
+        .sidebar h2 { color: #22d3ee; margin-bottom: 20px; font-size: 1.25rem; text-align: center; }
+        .nav-item { padding: 15px 14px; cursor: pointer; border-radius: 12px; margin-bottom: 7px; transition: background .25s, transform .25s; display: flex; align-items: center; gap: 10px; font-weight: 600; color: #cbd5e1; }
+        .nav-item:hover    { background: rgba(34, 211, 238, .15); transform: translateX(3px); color: #e2e8f0; }
+        .nav-active { background: rgba(56, 189, 248, .25); box-shadow: inset 0 0 0 1px rgba(56, 189, 248, .6); color: white; }
+
+        .main-content { flex: 1; padding: 30px; overflow-y: auto; }
+        .section { display: none; opacity: 0; transform: translateY(12px); transition: transform .3s ease, opacity .3s ease; }
+        .section-active { display: block; opacity: 1; transform: translateY(0); }
+
+        .stat-card { background: rgba(15, 23, 42, .8); border: 1px solid rgba(56, 189, 248, .2); padding: 18px; border-radius: 14px; box-shadow: var(--shadow); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 26px; }
+
+        table { width: 100%; background: rgba(15, 23, 42, .72); border-collapse: collapse; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+        th, td { padding: 14px 12px; text-align: left; border-bottom: 1px solid rgba(148, 163, 184, .15); font-size: .88rem; }
+        th { background: rgba(148, 163, 184, .08); color: #cbd5e1; text-transform: uppercase; font-size: .75rem; letter-spacing: .04em; }
+        tr:hover { background: rgba(56, 189, 248, .12); }
+
+        .book-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+        .book-card { background: rgba(15, 23, 42, .85); border: 1px solid rgba(148, 163, 184,.2); border-radius: 14px; box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; justify-content: space-between; transition: transform .2s ease, box-shadow .2s ease; }
+        .book-card:hover { transform: translateY(-4px); box-shadow: 0 18px 32px rgba(15, 23, 42, .45); }
+        .book-card h4 { color: var(--bright); margin-bottom: 4px; }
+
+        .announcement-banner { background: linear-gradient(120deg, rgba(56, 189, 248, .18), rgba(14, 116, 144, .3)); border-left: 4px solid rgba(34, 211, 238,.8); padding: 18px; border-radius: 12px; margin-bottom: 22px; }
+        .announcement-item { margin-bottom: 12px; border-bottom: 1px dashed rgba(148, 163, 184, .3); padding-bottom: 9px; }
+
+        input, textarea { width: 100%; background: rgba(15, 23, 42, .8); border: 1px solid rgba(148, 163, 184, .2); border-radius: 10px; color: var(--bright); padding: 10px 12px; margin-top: 8px; margin-bottom: 10px; }
+        input:focus, textarea:focus { border-color: rgba(56, 189, 248, .7); outline: none; box-shadow: 0 0 0 2px rgba(56, 189, 248, .17); }
+
+        .btn { border: none; border-radius: 9px; padding: 10px 14px; cursor: pointer; background: linear-gradient(135deg, #06b6d4, #22d3ee); color: #03203c; font-weight: 700; transition: all .2s ease; }
+        .btn:hover { opacity: .92; transform: translateY(-1px); }
+
+        .status-badge { padding: 6px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+
+        .pending { background: rgba(245, 158, 11, .15); color: #f59e0b; }
+        .delivered { background: rgba(34, 197, 94, .15); color: #16a34a; }
+
+        #status-toast { display:none; position:fixed; bottom:24px; right:24px; background: rgba(15,23,42,.96); color:#cbd5e1; padding:14px 18px; border-radius:12px; box-shadow: 0 15px 35px rgba(0,0,0,.4); border-left: 5px solid #22d3ee; z-index:999; }
+
+        @media (max-width: 1100px) { body { flex-direction: column; } .sidebar { width: 100%; max-width: none; border-radius: 0 0 18px 18px; } .main-content { padding: 20px; } }
+        @media (max-width: 760px) { .sidebar { padding: 18px; } .nav-item { font-size: .92rem;} }
+
+    </style>
+</head>
+<body>
+
+<div id="status-toast">
+    <div style="display:flex; align-items:center; gap:15px;">
+        <div style="font-size:30px;">✅</div>
+        <div style="flex:1;">
+            <strong style="display:block; color:var(--success);">Ready for Collection!</strong>
+            <p id="toast-msg" style="font-size: 0.9em; color:#555;"></p>
+        </div>
+        <button onclick="clearNotification()" style="background:#eee; border:none; border-radius:50%; width:30px; height:30px; cursor:pointer;">&times;</button>
+    </div>
+</div>
+
+<div class="sidebar">
+    <h2 id="student-name">Loading...</h2>
+    <div class="nav-item nav-active" id="nav-marketplace" onclick="showSection('marketplace')">🛒 Marketplace</div>
+    <div class="nav-item" id="nav-requests" onclick="showSection('my-requests')">📜 My Requests</div>
+    <div class="nav-item" id="nav-support" onclick="showSection('support')">🛠️ Contact Support</div>
+    <div class="nav-item" onclick="logout()" style="margin-top: auto; color: #ff7675; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px;">🚪 Sign Out</div>
+</div>
+
+<div class="main-content">
+    
+    <div id="marketplace" class="section section-active">
+        <div id="announcement-banner" class="announcement-banner">
+            <h4 style="margin-bottom: 10px;">📢 Campus Announcements</h4>
+            <div id="announcement-list">
+                <p style="font-size: 0.9em; color: #856404;">No new updates at the moment.</p>
+            </div>
+        </div>
+
+        <h3 style="margin-bottom: 25px;">Available Lecture Notes</h3>
+        <div class="book-grid" id="book-list">
+            </div>
+    </div>
+
+    <div id="my-requests" class="section">
+        <h3 style="margin-bottom: 25px;">My Request History</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Lecture Note</th>
+                    <th>Date Requested</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="history-table">
+                </tbody>
+        </table>
+    </div>
+
+    <div id="support" class="section">
+        <h3 style="margin-bottom: 25px;">Submit a Support Ticket</h3>
+        <div style="background: white; padding: 30px; border-radius: 15px; max-width: 600px; box-shadow: 0 5px 15px rgba(0,0,0,0.05);">
+            <p style="color: #666; margin-bottom: 20px;">If you have issues with payments or book collection, let us know.</p>
+            <input type="text" id="support-subject" placeholder="Subject (e.g., Payment Issue)">
+            <textarea id="support-msg" rows="5" placeholder="Detailed description of the issue..."></textarea>
+            <button class="btn" onclick="sendSupportTicket()">Submit Ticket</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const user = JSON.parse(localStorage.getItem('user'));
+    let activeNotificationId = null;
+
+    if (!user) {
+        window.location.href = 'auth.html';
+    } else {
+        document.getElementById('student-name').innerText = `👋 ${user.name}`;
+    }
+
+    function showSection(id) {
+        // Hide all sections
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('section-active'));
+        // Remove active class from nav
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('nav-active'));
+        
+        // Show selected section
+        document.getElementById(id).classList.add('section-active');
+        document.getElementById(`nav-${id}`).classList.add('nav-active');
+        
+        if(id === 'marketplace') { loadBooks(); loadAnnouncements(); }
+        if(id === 'my-requests') loadHistory();
+    }
+
+    // --- ANNOUNCEMENTS ---
+    async function loadAnnouncements() {
+        try {
+            const res = await fetch('/api/announcements/all');
+            const data = await res.json();
+            const list = document.getElementById('announcement-list');
+            if (data.length > 0) {
+                list.innerHTML = data.map(a => `
+                    <div class="announcement-item">
+                        <strong style="color: #856404;">${a.title}</strong>
+                        <p style="font-size:0.9em; margin-top:5px;">${a.message}</p>
+                    </div>
+                `).join('');
+            }
+        } catch (err) { console.error("Announcement load failed"); }
+    }
+
+    // --- MARKETPLACE & REQUESTS ---
+    async function loadBooks() {
+        try {
+            const res = await fetch('/api/books/all');
+            const books = await res.json();
+            const list = document.getElementById('book-list');
+            list.innerHTML = books.map(b => `
+                <div class="book-card">
+                    <div>
+                        <h4>${b.title}</h4>
+                        <p style="color: #777; font-size: 0.85em;">Course: ${b.course}</p>
+                        <p style="color: #888; font-size: 0.8em; margin-top:5px;">${b.description || 'Lecture notes available.'}</p>
+                    </div>
+                    <div>
+                        <div class="price-tag">GHS ${parseFloat(b.price).toFixed(2)}</div>
+                        <button class="btn" onclick="requestBook(${b.id}, '${b.title.replace(/'/g, "\\'")}')">Request Now</button>
+                    </div>
+                </div>
+            `).join('');
+        } catch (err) { console.error("Books load failed"); }
+    }
+
+    async function requestBook(bookId, title) {
+        try {
+            const res = await fetch('/api/requests/add', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ user_id: user.id, book_id: bookId })
+            });
+            if(res.ok) {
+                alert(`Success! Request for "${title}" has been sent.`);
+                loadHistory(); // Refresh history in the background
+            } else {
+                alert("You have already requested this book or it is unavailable.");
+            }
+        } catch (err) { alert("Server error. Please try again later."); }
+    }
+
+    async function loadHistory() {
+        try {
+            const res = await fetch(`/api/requests/user/${user.id}`);
+            const data = await res.json();
+            document.getElementById('history-table').innerHTML = data.map(r => `
+                <tr>
+                    <td><strong>${r.title}</strong></td>
+                    <td>${new Date(r.request_date).toLocaleDateString()}</td>
+                    <td><span class="status-badge ${r.status.toLowerCase()}">${r.status}</span></td>
+                </tr>
+            `).join('');
+        } catch (err) { console.error("History load failed"); }
+    }
+
+    // --- NOTIFICATIONS (POLLING) ---
+    async function checkNotifications() {
+        try {
+            const res = await fetch(`/api/requests/notifications/${user.id}`);
+            const data = await res.json();
+            if (data.length > 0) {
+                const latest = data[0];
+                activeNotificationId = latest.id;
+                document.getElementById('toast-msg').innerText = `Your request for "${latest.title}" is ready for pickup!`;
+                
+                const toast = document.getElementById('status-toast');
+                toast.style.display = 'block';
+                gsap.from(toast, { y: 100, opacity: 0, duration: 0.6, ease: "back.out(1.7)" });
+            }
+        } catch (err) { console.error("Notification check failed"); }
+    }
+
+    async function clearNotification() {
+        if (!activeNotificationId) return;
+        await fetch(`/api/requests/notifications/read/${activeNotificationId}`, { method: 'PUT' });
+        gsap.to("#status-toast", { y: 100, opacity: 0, duration: 0.4, onComplete: () => {
+            document.getElementById('status-toast').style.display = 'none';
+        }});
+    }
+
+    // --- SUPPORT ---
+    async function sendSupportTicket() {
+        const subject = document.getElementById('support-subject').value.trim();
+        const message = document.getElementById('support-msg').value.trim();
+        if(!subject || !message) return alert("Please explain your issue.");
+
+        const res = await fetch('/api/support/send', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ user_id: user.id, subject, message })
+        });
+        if(res.ok) { 
+            alert("Ticket submitted. An admin will review it soon."); 
+            document.getElementById('support-subject').value=''; 
+            document.getElementById('support-msg').value=''; 
+        }
+    }
+
+    function logout() {
+    localStorage.clear(); // Clears user session
+    window.location.href = 'welcome.html'; // Redirects back to the start
+}
+
+    // Initialize
+    window.onload = () => {
+        loadBooks();
+        loadAnnouncements();
+        checkNotifications();
+        // Check for new ready-to-collect notifications every 30 seconds
+        setInterval(checkNotifications, 30000); 
+    };
+</script>
+</body>
+</html>
